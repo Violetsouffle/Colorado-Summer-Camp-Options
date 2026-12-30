@@ -814,21 +814,30 @@
     <div class="filters-section">
       <div class="filters-grid">
         
-        <!-- Scheduling - Weeks, Duration, Setting combined -->
+        <!-- Scheduling - Weeks, Duration, Setting, School Day Off -->
         <div class="filter-group" style="grid-column: span 2;">
           <h3>Scheduling</h3>
           <div class="weeks-container" id="weekFilters" style="margin-bottom: 12px;"></div>
-          <div class="pills">
-            <span class="pill" data-filter="duration" data-value="fullday">Full Day</span>
-            <span class="pill" data-filter="duration" data-value="halfday">Half Day</span>
-            <span class="pill" data-filter="duration" data-value="overnight">Overnight</span>
-            <span class="pill" data-filter="setting" data-value="indoor">Indoor</span>
-            <span class="pill" data-filter="setting" data-value="outdoor">Outdoor</span>
-            <span class="pill" data-filter="setting" data-value="both">Both</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start;">
+            <div>
+              <span style="font-size: 11px; font-weight: 700; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; margin-right: 8px;">Duration:</span>
+              <span class="pill" data-filter="duration" data-value="fullday">Full Day</span>
+              <span class="pill" data-filter="duration" data-value="halfday">Half Day</span>
+              <span class="pill" data-filter="duration" data-value="overnight">Overnight</span>
+            </div>
+            <div>
+              <span style="font-size: 11px; font-weight: 700; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; margin-right: 8px;">Setting:</span>
+              <span class="pill" data-filter="setting" data-value="indoor">Indoor</span>
+              <span class="pill" data-filter="setting" data-value="outdoor">Outdoor</span>
+              <span class="pill" data-filter="setting" data-value="both">Both</span>
+            </div>
+            <div>
+              <span class="pill" data-filter="features" data-value="schoolday">School Day Off Camps</span>
+            </div>
           </div>
         </div>
-        
-        <!-- Details - all the Y/N features -->
+
+        <!-- Details - Y/N features -->
         <div class="filter-group">
           <h3>Details</h3>
           <div class="pills">
@@ -837,7 +846,6 @@
             <span class="pill" data-filter="features" data-value="cit">CIT Program</span>
             <span class="pill" data-filter="features" data-value="verified">Verified by Camp</span>
             <span class="pill" data-filter="features" data-value="licensed">Licensed</span>
-            <span class="pill" data-filter="features" data-value="schoolday">School Day Off</span>
           </div>
         </div>
         
@@ -859,6 +867,7 @@
       <div class="btn-group">
         <button class="btn" id="clearFilters">Reset Filters</button>
         <button class="btn btn-secondary" id="showFavorites">My Favorites (<span id="favBtnCount">0</span>)</button>
+        <button class="btn" id="clearFavorites" style="font-size: 12px; padding: 8px 12px;">Clear Favs</button>
       </div>
       <div class="btn-group">
         <button class="btn btn-primary" id="shareBtn">Share List</button>
@@ -887,7 +896,7 @@
         <h3>⚠️ Copyright & Usage Notice</h3>
         <p>This Colorado Summer Camp resource is provided strictly for <strong>personal, non-commercial use</strong> by parents and caregivers. Any scraping, redistribution, or commercial use of this data is <strong>strictly prohibited</strong> without express written consent.</p>
       </div>
-      <p class="footer-text">© 2026 Colorado Summer Camp Options. All rights reserved. Data is subject to change.</p>
+      <p class="footer-text">© 2027 Colorado Summer Camp Options. All rights reserved. Data is subject to change.</p>
     </div>
   </footer>
 
@@ -919,23 +928,23 @@
 
 <script>
 const API_URL = 'https://script.google.com/macros/s/AKfycbwxRiD40cOmWXRyW0EJXRKrtEU_cfqEIrQ8kV9OYye6P-2j7ZRz9eb0tmy-v7ytoifw/exec';
-const RESULTS_PER_PAGE = 50;
+const RESULTS_PER_PAGE = 20;
 
-// Summer weeks - easy to update annually
+// Summer weeks 2027 - Memorial Day is May 31
 const SUMMER_WEEKS = [
-  { label: 'Week 1', dates: 'May 25-29', start: new Date('2026-05-25'), end: new Date('2026-05-29'), note: 'Memorial Day' },
-  { label: 'Week 2', dates: 'Jun 1-5', start: new Date('2026-06-01'), end: new Date('2026-06-05') },
-  { label: 'Week 3', dates: 'Jun 8-12', start: new Date('2026-06-08'), end: new Date('2026-06-12') },
-  { label: 'Week 4', dates: 'Jun 15-19', start: new Date('2026-06-15'), end: new Date('2026-06-19') },
-  { label: 'Week 5', dates: 'Jun 22-26', start: new Date('2026-06-22'), end: new Date('2026-06-26') },
-  { label: 'Week 6', dates: 'Jun 29-Jul 3', start: new Date('2026-06-29'), end: new Date('2026-07-03'), note: 'July 4th' },
-  { label: 'Week 7', dates: 'Jul 6-10', start: new Date('2026-07-06'), end: new Date('2026-07-10') },
-  { label: 'Week 8', dates: 'Jul 13-17', start: new Date('2026-07-13'), end: new Date('2026-07-17') },
-  { label: 'Week 9', dates: 'Jul 20-24', start: new Date('2026-07-20'), end: new Date('2026-07-24') },
-  { label: 'Week 10', dates: 'Jul 27-31', start: new Date('2026-07-27'), end: new Date('2026-07-31') },
-  { label: 'Week 11', dates: 'Aug 3-7', start: new Date('2026-08-03'), end: new Date('2026-08-07') },
-  { label: 'Week 12', dates: 'Aug 10-14', start: new Date('2026-08-10'), end: new Date('2026-08-14') },
-  { label: 'Week 13', dates: 'Aug 17-21', start: new Date('2026-08-17'), end: new Date('2026-08-21') }
+  { label: 'Week 1', dates: 'Jun 2-6', start: new Date('2027-06-02'), end: new Date('2027-06-06'), note: 'Post Memorial Day' },
+  { label: 'Week 2', dates: 'Jun 9-13', start: new Date('2027-06-09'), end: new Date('2027-06-13') },
+  { label: 'Week 3', dates: 'Jun 16-20', start: new Date('2027-06-16'), end: new Date('2027-06-20') },
+  { label: 'Week 4', dates: 'Jun 23-27', start: new Date('2027-06-23'), end: new Date('2027-06-27') },
+  { label: 'Week 5', dates: 'Jun 30-Jul 4', start: new Date('2027-06-30'), end: new Date('2027-07-04'), note: 'July 4th' },
+  { label: 'Week 6', dates: 'Jul 7-11', start: new Date('2027-07-07'), end: new Date('2027-07-11') },
+  { label: 'Week 7', dates: 'Jul 14-18', start: new Date('2027-07-14'), end: new Date('2027-07-18') },
+  { label: 'Week 8', dates: 'Jul 21-25', start: new Date('2027-07-21'), end: new Date('2027-07-25') },
+  { label: 'Week 9', dates: 'Jul 28-Aug 1', start: new Date('2027-07-28'), end: new Date('2027-08-01') },
+  { label: 'Week 10', dates: 'Aug 4-8', start: new Date('2027-08-04'), end: new Date('2027-08-08') },
+  { label: 'Week 11', dates: 'Aug 11-15', start: new Date('2027-08-11'), end: new Date('2027-08-15') },
+  { label: 'Week 12', dates: 'Aug 18-22', start: new Date('2027-08-18'), end: new Date('2027-08-22') },
+  { label: 'Week 13', dates: 'Aug 25-29', start: new Date('2027-08-25'), end: new Date('2027-08-29') }
 ];
 
 let allCamps = [];
@@ -1150,6 +1159,7 @@ function setupEventListeners() {
   // Buttons
   document.getElementById('clearFilters').addEventListener('click', clearAllFilters);
   document.getElementById('showFavorites').addEventListener('click', toggleFavoritesView);
+  document.getElementById('clearFavorites').addEventListener('click', clearAllFavorites);
   document.getElementById('shareBtn').addEventListener('click', () => {
     document.getElementById('shareModal').classList.add('active');
   });
@@ -1531,6 +1541,19 @@ function toggleFavoritesView() {
   btn.classList.toggle('btn-primary', filters.favoritesOnly);
   btn.classList.toggle('btn-secondary', !filters.favoritesOnly);
   applyFilters();
+}
+
+function clearAllFavorites() {
+  if (confirm('Clear all favorites?')) {
+    favorites.clear();
+    localStorage.setItem('campFavorites', JSON.stringify([]));
+    document.getElementById('favCount').textContent = '0';
+    document.getElementById('favBtnCount').textContent = '0';
+    filters.favoritesOnly = false;
+    document.getElementById('showFavorites').classList.remove('btn-primary');
+    document.getElementById('showFavorites').classList.add('btn-secondary');
+    renderCards();
+  }
 }
 
 // ============ CLEAR FILTERS ============
