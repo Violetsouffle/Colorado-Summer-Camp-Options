@@ -489,7 +489,7 @@
   </header>
 
   <div class="season-notice">
-    <strong>2027 dates coming soon!</strong> Listings below are from 2026. <a href="https://www.facebook.com/groups/835396167744904">Join our community</a> for updates.
+    <strong>Updating for 2027!</strong> Camps with the ✓ badge have confirmed their 2027 info. Others show last year's — updates are rolling in. <a href="https://www.facebook.com/groups/835396167744904">Join our community</a> to stay in the loop.
   </div>
 
   <section class="hero">
@@ -546,6 +546,17 @@
     <div class="filters">
       <div class="filter-row">
         <div class="filter-group">
+          <h4>When</h4>
+          <div class="checkboxes">
+            <label class="checkbox-item"><input type="radio" name="season" data-filter="season" data-value="all" checked> All year</label>
+            <label class="checkbox-item"><input type="radio" name="season" data-filter="season" data-value="summer"> Summer (Jun-Aug)</label>
+            <label class="checkbox-item"><input type="radio" name="season" data-filter="season" data-value="winter"> Winter Break (Dec-Jan)</label>
+            <label class="checkbox-item"><input type="radio" name="season" data-filter="season" data-value="spring"> Spring Break (Mar-Apr)</label>
+            <label class="checkbox-item"><input type="radio" name="season" data-filter="season" data-value="fall"> Fall Break (Oct)</label>
+          </div>
+        </div>
+
+        <div class="filter-group">
           <h4>Schedule</h4>
           <div class="checkboxes">
             <label class="checkbox-item"><input type="checkbox" data-filter="duration" data-value="fullday"> Full Day</label>
@@ -572,6 +583,14 @@
             <span>to</span>
             <input type="number" id="ageMax" placeholder="Max" min="3" max="18" style="width: 60px; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
           </div>
+        </div>
+      </div>
+
+      <!-- Summer Weeks picker - shown when "Summer" season is selected -->
+      <div id="weeksPicker" style="display: none; margin-top: 16px; padding-top: 16px; border-top: 1px solid #e8dbc9;">
+        <h4 style="font-family: 'Inter', sans-serif; text-transform: uppercase; font-size: 11px; letter-spacing: 1px; color: var(--stone); margin: 0 0 12px 0;">Which weeks? <span style="text-transform: none; letter-spacing: 0; font-weight: 400; color: #888;">(check as many as you like)</span></h4>
+        <div id="weekCheckboxes" class="checkbox-grid">
+          <!-- Weeks rendered by JS -->
         </div>
       </div>
     </div>
@@ -650,8 +669,66 @@ let filters = {
   features: new Set(),
   ageMin: null,
   ageMax: null,
-  favoritesOnly: false
+  favoritesOnly: false,
+  season: 'all',  // 'all', 'summer', 'winter', 'spring', 'fall'
+  weeks: new Set()  // set of week indices (0-12) for summer week filter
 };
+
+// Parse a date string from the spreadsheet (handles 7/6/2026, 2026-07-06, etc.)
+function parseDate(str) {
+  if (!str) return null;
+  const d = new Date(str);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+// Format camp dates for display on verified cards
+function formatCampDates(camp) {
+  const start = parseDate(camp.startDate);
+  const end = parseDate(camp.endDate);
+  if (!start) return '';
+  const fmt = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (!end || start.toDateString() === end.toDateString()) return fmt(start);
+  return `${fmt(start)} – ${fmt(end)}`;
+}
+
+// Format camp times for display on verified cards
+function formatCampTimes(camp) {
+  const s = (camp.startTime || '').trim();
+  const e = (camp.endTime || '').trim();
+  if (!s && !e) return '';
+  if (s && e) return `${s} – ${e}`;
+  return s || e;
+}
+
+// Check if camp's date range overlaps with a summer week (year-agnostic by month/day)
+function campOverlapsWeek(camp, weekIdx) {
+  const week = SUMMER_WEEKS[weekIdx];
+  if (!week) return false;
+  const campStart = parseDate(camp.startDate);
+  const campEnd = parseDate(camp.endDate) || campStart;
+  if (!campStart) return false;
+  // Compare by month/day only (ignore year - 2026 dates vs 2027 weeks)
+  const toMMDD = d => d.getMonth() * 100 + d.getDate();
+  const cs = toMMDD(campStart);
+  const ce = toMMDD(campEnd);
+  const ws = toMMDD(week.start);
+  const we = toMMDD(week.end);
+  return cs <= we && ce >= ws;
+}
+
+// Season detection by month of camp's start date
+// Winter Break: Dec, Jan | Spring Break: Mar, Apr | Summer: Jun-Aug | Fall Break: Oct
+function getCampSeason(camp) {
+  if (!camp.startDate) return null; // No date = unknown season
+  const date = new Date(camp.startDate);
+  if (isNaN(date.getTime())) return null;
+  const month = date.getMonth(); // 0-indexed
+  if (month >= 5 && month <= 7) return 'summer';   // Jun, Jul, Aug
+  if (month === 11 || month === 0) return 'winter'; // Dec, Jan
+  if (month === 2 || month === 3) return 'spring';  // Mar, Apr
+  if (month === 9) return 'fall';                    // Oct
+  return 'other';
+}
 
 // ============ UTILITY FUNCTIONS ============
 
@@ -710,7 +787,8 @@ function countCampEntries(camps) {
 function applyFilters() {
   const hasActiveFilters = filters.search || filters.location ||
     filters.categories.size > 0 || filters.duration.size > 0 ||
-    filters.features.size > 0 || filters.ageMin || filters.ageMax || filters.favoritesOnly;
+    filters.features.size > 0 || filters.ageMin || filters.ageMax || filters.favoritesOnly ||
+    (filters.season && filters.season !== 'all') || filters.weeks.size > 0;
 
   // Count entries per camp for small camp boost
   const entryCounts = countCampEntries(allCamps);
@@ -788,6 +866,31 @@ function applyFilters() {
     if (filters.features.has('verified') && !isYes(camp.verified)) passes = false;
     if (filters.features.has('schoolday') && !isYes(camp.schoolDayOffCamps)) passes = false;
 
+    // === SEASON ===
+    // If a specific season is picked, filter by month of start date
+    // Camps without dates still show (we don't want to hide them)
+    if (filters.season && filters.season !== 'all') {
+      const campSeason = getCampSeason(camp);
+      // Only filter if we KNOW the camp's season. No-date camps still show.
+      if (campSeason && campSeason !== filters.season) passes = false;
+    }
+
+    // === SUMMER WEEKS ===
+    // When summer is selected AND specific weeks are checked, require overlap
+    if (filters.season === 'summer' && filters.weeks.size > 0) {
+      // Check if camp's date range overlaps any selected week
+      let overlapsAnyWeek = false;
+      for (const weekIdx of filters.weeks) {
+        if (campOverlapsWeek(camp, weekIdx)) {
+          overlapsAnyWeek = true;
+          break;
+        }
+      }
+      // If camp has no parseable date, include it anyway (don't hide no-date camps)
+      const campHasDate = parseDate(camp.startDate) !== null;
+      if (campHasDate && !overlapsAnyWeek) passes = false;
+    }
+
     // === FAVORITES ===
     if (filters.favoritesOnly && !favorites.has(camp.campName)) {
       passes = false;
@@ -848,12 +951,16 @@ function renderCards() {
     const isVerified = isYes(camp.verified);
     const regLink = ensureUrl(camp.registrationLink);
 
+    // Dates only show for verified camps (incentive for camps to submit)
+    const datesText = isVerified ? formatCampDates(camp) : '';
+    const timesText = isVerified ? formatCampTimes(camp) : '';
+
     return `
       <div class="camp-card" onclick="toggleCard(this)">
         <div class="card-header">
           <div class="camp-name">
             ${escapeHtml(camp.campName)}
-            ${isVerified ? '<span class="verified-badge">✓ Verified</span>' : ''}
+            ${isVerified ? '<span class="verified-badge">✓ Camp Verified</span>' : ''}
           </div>
           <div class="camp-location">${escapeHtml(camp.location)}</div>
         </div>
@@ -863,6 +970,7 @@ function renderCards() {
             <div><strong>Ages</strong>${camp.ageMin || '?'}-${camp.ageMax || '?'}</div>
             <div><strong>Cost</strong>${escapeHtml(camp.costRange || 'Contact')}</div>
           </div>
+          ${datesText ? `<div class="camp-dates" style="font-family: 'Inter', sans-serif; font-size: 13px; color: var(--mountain); margin-top: 4px;">📅 ${escapeHtml(datesText)}${timesText ? ' · ' + escapeHtml(timesText) : ''}</div>` : ''}
           <div class="click-hint">Click for details →</div>
         </div>
 
@@ -969,17 +1077,57 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   });
 
+  // Season radio buttons
+  document.querySelectorAll('.filters input[type="radio"][data-filter="season"]').forEach(rb => {
+    rb.addEventListener('change', () => {
+      if (rb.checked) {
+        filters.season = rb.dataset.value;
+        // Show the weeks picker only for Summer
+        document.getElementById('weeksPicker').style.display = (filters.season === 'summer') ? 'block' : 'none';
+        // Clear week selections when leaving summer
+        if (filters.season !== 'summer') {
+          filters.weeks.clear();
+          document.querySelectorAll('#weekCheckboxes input[type="checkbox"]').forEach(cb => cb.checked = false);
+        }
+        applyFilters();
+      }
+    });
+  });
+
+  // Render the week checkboxes
+  const weekBox = document.getElementById('weekCheckboxes');
+  if (weekBox) {
+    weekBox.innerHTML = SUMMER_WEEKS.map((w, i) =>
+      `<label class="checkbox-item"><input type="checkbox" data-weekidx="${i}"> <strong>${w.label}</strong> <span style="color:#888;">${w.dates}</span></label>`
+    ).join('');
+    // Wire up change handlers
+    weekBox.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const idx = parseInt(cb.dataset.weekidx);
+        if (cb.checked) filters.weeks.add(idx);
+        else filters.weeks.delete(idx);
+        applyFilters();
+      });
+    });
+  }
+
   // Clear filters
   document.getElementById('clearFilters').addEventListener('click', () => {
     filters = {
       search: '', location: '', categories: new Set(), duration: new Set(),
-      features: new Set(), ageMin: null, ageMax: null, favoritesOnly: false
+      features: new Set(), ageMin: null, ageMax: null, favoritesOnly: false,
+      season: 'all', weeks: new Set()
     };
+    // Hide the weeks picker
+    document.getElementById('weeksPicker').style.display = 'none';
     document.getElementById('searchInput').value = '';
     document.getElementById('locationInput').value = '';
     document.getElementById('ageMin').value = '';
     document.getElementById('ageMax').value = '';
     document.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+    // Reset season radio to "All year"
+    const allYearRadio = document.querySelector('input[type="radio"][data-filter="season"][data-value="all"]');
+    if (allYearRadio) allYearRadio.checked = true;
     filteredCamps = shuffleArray(allCamps).slice(0, 12);
     renderCards();
     document.getElementById('resultsText').textContent = `Showing 12 featured camps`;
